@@ -71,18 +71,19 @@ booked 10 September against the old July event, Stripe session expired. Check
 whether this was ever settled. Either take payment or refund and cancel, so you
 do not hand over a live problem.
 
-### 2d. Re-run `setUp`
-
-The spreadsheet was last built by version `2026-10-05.24`; the deployed code is
-`2026-10-12.27`. Open the Apps Script project, pick `setUp` from the function
-dropdown and **Run**. It is safe — it never deletes bookings, and it repairs the
-Summary tab's formulas.
-
 ### Already done — no action needed
+
+Checked against the live backend on 18 December:
 
 - ✅ **Stripe is in live mode.** `?action=ping` reports `"stripe":"live"`
 - ✅ **Capacity is set** — 15 on every taster date
 - ✅ **The old July events** are off the Events tab
+- ✅ **`setUp` has been re-run.** The sheet and the deployed code are both on
+  `2026-10-12.27`
+
+You can check the last two yourself at any time by opening the `/exec` URL with
+`?action=ping` — it reports the running version, whether Stripe is live, and
+which version last built the sheet.
 
 ---
 
@@ -190,15 +191,65 @@ re-check it afterwards.
 
 ### Netlify
 
-Netlify cannot transfer a site between personal accounts directly. Either:
+> **Check which plan you are on first:** **Usage & billing → Plan details**.
+> Accounts opened before 4 September 2025 are on older "Legacy" plans with
+> different rules from the ones below.
 
-- **Simplest:** the client makes a Netlify account, you add them to the team
-  (**Team settings → Members**), then remove yourself; or
-- **Cleanest:** the client creates their own Netlify site from the transferred
-  GitHub repo, then you move the domain across and delete your old site
+**On the Free plan you cannot add anyone to your team.** Netlify's billing FAQ
+is explicit: *"If you have a Personal or Free plan, you cannot add any
+additional team member seats."* So "add the client, then leave" is not
+available, and neither is Netlify's own **Transfer project** feature — that
+requires you to be an Owner or Developer on the destination team, which a Free
+team cannot grant you a seat for. Netlify's documented answer for that case is
+to contact their support.
 
-Whichever you pick, **Netlify holds the DNS**, so move the domain within Netlify
-at the same time — otherwise the site goes down.
+Three ways round it:
+
+**Option 1 — The client builds their own site from the repo. Recommended.**
+
+No seats, no support ticket, nothing to pay. Once the GitHub repo is theirs:
+
+1. They create a free Netlify account and **Add new project → Import from Git**,
+   pointing at the repo. It deploys in about a minute — there is no build step
+2. Check their copy works on the `*.netlify.app` address it is given
+3. Only then move the domain (below), so the switch is a single DNS change
+4. Delete your old Netlify site afterwards
+
+**Option 2 — Hand over the whole Netlify account.** Change the account's email
+and password to the client's and it is theirs, with no DNS change and no
+downtime at all. The catch: if you signed up with "Continue with GitHub", the
+account is tied to your GitHub identity, and Netlify's docs do not document
+changing the login email. Look under **User settings → General → Profile**
+before relying on this.
+
+**Option 3 — Leave Netlify.** The site uses nothing Netlify-specific: no
+`netlify.toml`, no redirects or headers files, no Forms, no Functions. It is
+four HTML files, a PDF and an images folder, so any static host serves it.
+**GitHub Pages** is the interesting one — hosting would then live in the same
+GitHub account the client already owns, turning six accounts into five. Free,
+custom domain, free HTTPS. **Cloudflare Pages** is the other good option and has
+far more generous limits.
+
+The only thing you would lose is Netlify's "pretty URLs", which serve
+`privacy.html` as `/privacy`. The links in the pages are already written as
+`privacy.html`, so everything keeps working — the addresses just show the
+`.html`.
+
+#### The DNS, which is the actual work
+
+**Netlify currently holds the DNS** (`dns1–4.p05.nsone.net`), so the domain and
+the hosting are tied together. Moving hosting means moving DNS at the same time,
+or the site goes down.
+
+While you are moving anyway, consider **putting DNS at the registrar instead of
+at Netlify** — an ALIAS/ANAME on `@` to the host, and a CNAME on `www`. It is
+one extra step now, and it means that next time the host changes it is a record
+edit rather than a nameserver migration. It also removes Netlify from the list
+of things that can take the site offline.
+
+Sequence it so there is no gap: get the new site live on its own
+`*.netlify.app` (or `*.pages.dev`) address, confirm it, *then* repoint DNS. Set
+the TTL low a day beforehand if you can.
 
 ### Domain
 
@@ -291,8 +342,19 @@ who was there and what they paid.
 button, and the sync copies it into the Events tab. A full event's button
 becomes an inert "Fully booked".
 
-**What it costs.** Netlify and Google are free at this size. Hostinger charges
-yearly for the domain. Stripe takes a cut per transaction.
+**What it costs.** Google is free at this size. Hostinger charges yearly for
+the domain. Stripe takes a cut per transaction.
+
+**Netlify is free but not unlimited.** The free plan allows 300 credits a month:
+bandwidth costs 20 credits per GB and each production deploy costs 15. One
+uncached visit to the homepage is about **2 MB**, mostly photographs, so roughly
+**7,500 first-time visitors a month** would use the whole allowance on bandwidth
+alone. Repeat visitors cost far less, because their browser keeps the images.
+
+If the credits run out, **the site goes offline** — visitors see "Site not
+available" — and on the free plan you cannot buy more; you wait for the next
+billing cycle or upgrade. Worth knowing before a poster goes out on Instagram.
+Compressing the photographs would buy a lot of headroom if it ever gets close.
 
 **The waiver.** `waiver.html` and `waiver.pdf` must stay identical. The PDF is
 generated from the HTML and attached to every booking email. Change the wording
@@ -326,7 +388,6 @@ Once the §6 test passes and the client confirms they are in:
 
 - **Five past dates still on sale** (§2a) — the one live problem
 - **`UMM-2609-PP2P`** may still be unresolved (§2c)
-- **`setUp` not re-run** since the last code changes (§2d)
 - **The Winter Special poster** prints "18TH OCT – 27TH DEC", but the 18 October
   date was dropped. The card's own text is right; the artwork is not. It needs
   re-exporting from Canva
